@@ -11,6 +11,14 @@
     {
       "source": "/formation-cowork",
       "destination": "/formation-cowork.html"
+    },
+    {
+      "source": "/formation-claude",
+      "destination": "/formation-claude/index.html"
+    },
+    {
+      "source": "/formation-claude/:metier",
+      "destination": "/formation-claude/:metier.html"
     }
   ]
 }
