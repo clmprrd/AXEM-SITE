@@ -37,8 +37,9 @@
   }
 
   /* ---------- 2. Simulateur ---------- */
-  var EQ = CFG.equipe || null; // formule d'équipe (décision du 28/11/2026), seulement si metiers.json la déclare
-  function enEquipe(f, t, n) { return !!EQ && f === EQ.financeur && n >= EQ.min && (!EQ.tailles || EQ.tailles.indexOf(t) >= 0); }
+  var EQS = CFG.equipes || {}; // formules d'équipe (décisions du 28/11/2026) déclarées dans metiers.json, valables sur toutes les pages
+  var EQ = null;
+  function enEquipe(f, t, n) { EQ = EQS[f] || null; return !!EQ && n >= EQ.min && (!EQ.tailles || EQ.tailles.indexOf(t) >= 0); }
   var OPCO = ['atlas-pdc', 'akto', 'ep', 'ep-av', 'constructys', 'o2i', 'opcommerce', 'uniformation'];
   function calc(f, t, n, h, budgetUtilise) {
     var p = PRIX_7H * h / 7, tot = p * n, pris = 0, regle = '', cert = 'ok', subro = false, jours = h / 7, equipe = false;
