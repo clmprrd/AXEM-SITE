@@ -41,6 +41,8 @@
   var EQS = CFG.equipes || {}; // formules d'équipe (décisions du 28/11/2026) déclarées dans metiers.json, valables sur toutes les pages
   var EQ = null;
   function enEquipe(f, t, n) { EQ = EQS[f] || null; return !!EQ && n >= EQ.min && (!EQ.tailles || EQ.tailles.indexOf(t) >= 0); }
+  // 02/12/2026 : dernier dépôt (15 jours) pour des matinées les 17 et 18/12, avant la fermeture de PKF. Même date dans api/inscription.js.
+  var PERIME_BTP = new Date() > new Date('2026-12-02T23:59:59+01:00');
   var OPCO = ['inconnu', 'atlas-pdc', 'atlas-mf', 'akto', 'akto-hcr', 'ep', 'ep-av', 'constructys', 'o2i', 'opcommerce', 'uniformation'];
   // Règle du 29/11/2026 : aucun montant n'est présenté comme acquis. Tout financement « peut » être accordé, après accord écrit.
   function calc(f, t, n, h, budgetUtilise) {
@@ -52,6 +54,10 @@
     } else if (f === 'inconnu') {
       regle = "Votre OPCO dépend de votre convention collective, écrite sur le bulletin de paie. Aucune prise en charge n'est calculée tant qu'il n'est pas connu.";
       court = 'Prise en charge à vérifier avec votre OPCO.';
+    } else if (f === 'constructys' && PERIME_BTP && t !== 'p50') {
+      if (enEquipe(f, t, n)) { equipe = true; tot = EQ.prix_jour * jours; }
+      court = 'Prise en charge à vérifier avec Constructys.';
+      regle = "Le barème 2027 de Constructys n'est pas encore publié : aucune prise en charge n'est calculée ici." + (equipe ? " Journée d'équipe réservée à votre entreprise : " + eu(EQ.prix_jour) + " HT. Effectif maximal précisé au devis." : '');
     } else if (enEquipe(f, t, n)) {
       equipe = true; tot = EQ.prix_jour * jours; pris = EQ.pris_jour * jours;
       regle = "Journée d'équipe réservée à votre entreprise, dès " + EQ.min + " personnes : " + eu(EQ.prix_jour) + " HT la journée. " + (CFG.noms[f] || 'Le financeur') + " peut prendre en charge jusqu'à " + eu(EQ.pris_jour) + " HT par journée pour le groupe. " + (EQ.note || '') + " Effectif maximal précisé au devis.";
@@ -99,7 +105,7 @@
     } else if (f === 'fafcea') {
       pris = Math.min(600, tot); regle = "Artisan gérant : jusqu'à 600 € par an si votre contribution formation est de 85 € ou moins.";
     } else if (f === 'fifpl') {
-      var j = Math.floor(h / 6); pris = Math.min(300 * j, 900, p) * n; regle = "Profession libérale : jusqu'à 300 € par jour de formation de 6 h au moins, 900 € par an au plus, selon votre profession.";
+      var j = Math.floor(h / 6); pris = Math.min(300 * j, 900, p) * n; regle = "Profession libérale : les montants changent d'une profession à l'autre ; le calcul prend jusqu'à 300 € par jour de formation de 6 h au moins et 900 € par an. À vérifier pour la vôtre, comme la date limite de dépôt.";
     } else if (f === 'agefice') {
       pris = Math.min(35 * h, 3000, p) * n; regle = "Dirigeant non salarié : jusqu'à 35 € HT de l'heure à distance en direct, jusqu'à 3 000 € par an selon votre contribution.";
     } else {
@@ -108,7 +114,8 @@
     pris = Math.min(pris, tot);
     // à une ou deux personnes, on annonce le chiffre de la journée d'équipe au lieu d'un « ça change »
     var q = EQS[f];
-    if (!equipe && q && n < q.min && (!q.tailles || q.tailles.indexOf(t) >= 0)) court = "Dès " + q.min + " personnes, le reste calculé passe à " + eu((q.prix_jour - q.pris_jour) * jours) + " HT pour toute l'équipe, sous conditions." + (court ? ' ' + court : '');
+    if (!equipe && q && n < q.min && (!q.tailles || q.tailles.indexOf(t) >= 0) && f === 'constructys' && PERIME_BTP) court = "Dès " + q.min + " personnes : journée d'équipe à " + eu(q.prix_jour) + " HT. " + court;
+    else if (!equipe && q && n < q.min && (!q.tailles || q.tailles.indexOf(t) >= 0)) court = "Dès " + q.min + " personnes, le reste calculé passe à " + eu((q.prix_jour - q.pris_jour) * jours) + " HT pour toute l'équipe, sous conditions." + (court ? ' ' + court : '');
     if (!equipe && f === 'akto-hcr' && t !== 'p50') court = "Dès 3 personnes : journée d'équipe à " + eu(1500) + " HT. " + court;
     if (subro) court = 'À verser à Atlas avant l\'accord : ' + eu(tot - pris + tot * 0.2) + ' TTC, plus 4 % de frais (TVA en plus).';
     var reste = tot - pris;

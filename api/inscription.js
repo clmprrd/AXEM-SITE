@@ -11,6 +11,7 @@ import { MAILS, MAIL_DE, NOMS, EQUIPES, GUIDES } from './_mails.js';
 
 const propre = (v, n = 120) => String(v ?? '').replace(/[\r\n<>]/g, ' ').trim().slice(0, n);
 const html = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const FIN_CONSTRUCTYS = '2026-12-02T23:59:59+01:00'; // même date que lp.js
 const SALARIES = { seul: 'seul(e)', '2-10': '2 à 10 salariés', '11-49': '11 à 49 salariés', '50-249': '50 à 249 salariés', '250+': '250 salariés et plus' };
 const TAILLE_DE = { seul: 'lt11', '2-10': 'lt11', '11-49': 'm49', '50-249': 'p50', '250+': 'p50' };
 
@@ -60,6 +61,8 @@ export function preparer(b, env = process.env, maintenant = new Date()) {
   if (cle === 'akto-hcr' && d.personnes >= 3) cle = 'akto-hcr-equipe';
   // dès 50 salariés les règles changent d'un financeur à l'autre : on n'envoie pas un barème calculé pour les moins de 50
   if (d.taille === 'p50' && ['atlas', 'akto', 'akto-hcr', 'akto-hcr-equipe', 'ep-av', 'ep', 'constructys', 'o2i', 'opcommerce', 'uniformation'].includes(cle)) cle = 'p50';
+  // barème Constructys 2026 : après le dernier jour de dépôt pour une session avant la fermeture de PKF, plus aucun montant
+  if (cle.startsWith('constructys') && maintenant > new Date(FIN_CONSTRUCTYS)) cle = 'constructys-2027';
   const m = MAILS[cle] || MAILS.direct;
   const g = blocGuide(d.page, env);
   const prenom = d.prenom.charAt(0).toUpperCase() + d.prenom.slice(1);
