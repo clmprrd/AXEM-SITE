@@ -41,20 +41,30 @@
   var EQS = CFG.equipes || {}; // formules d'équipe (décisions du 28/11/2026) déclarées dans metiers.json, valables sur toutes les pages
   var EQ = null;
   function enEquipe(f, t, n) { EQ = EQS[f] || null; return !!EQ && n >= EQ.min && (!EQ.tailles || EQ.tailles.indexOf(t) >= 0); }
-  var OPCO = ['atlas-pdc', 'atlas-mf', 'akto', 'akto-hcr', 'ep', 'ep-av', 'constructys', 'o2i', 'opcommerce', 'uniformation'];
+  var OPCO = ['inconnu', 'atlas-pdc', 'atlas-mf', 'akto', 'akto-hcr', 'ep', 'ep-av', 'constructys', 'o2i', 'opcommerce', 'uniformation'];
   // Règle du 29/11/2026 : aucun montant n'est présenté comme acquis. Tout financement « peut » être accordé, après accord écrit.
   function calc(f, t, n, h, budgetUtilise) {
-    var p = PRIX_7H * h / 7, tot = p * n, pris = 0, regle = '', cert = 'ecrit', subro = false, jours = h / 7, equipe = false;
-    if (enEquipe(f, t, n)) {
+    var p = PRIX_7H * h / 7, tot = p * n, pris = 0, regle = '', cert = 'ecrit', subro = false, jours = h / 7, equipe = false, court = '';
+    if (f === 'akto-hcr' && n >= 3 && t !== 'p50') {
+      equipe = true; tot = 1500 * jours;
+      court = 'Prise en charge à vérifier avec AKTO.';
+      regle = "Journée d'équipe réservée à votre établissement, en visio, dès 3 personnes : " + eu(1500) + " HT la journée. Aucune prise en charge n'est calculée ici : pour un hôtel ou un restaurant, ses conditions sont à vérifier avec AKTO. Dépôt 30 jours avant. Effectif maximal précisé au devis.";
+    } else if (f === 'inconnu') {
+      regle = "Votre OPCO dépend de votre convention collective, écrite sur le bulletin de paie. Aucune prise en charge n'est calculée tant qu'il n'est pas connu.";
+      court = 'Prise en charge à vérifier avec votre OPCO.';
+    } else if (enEquipe(f, t, n)) {
       equipe = true; tot = EQ.prix_jour * jours; pris = EQ.pris_jour * jours;
       regle = "Journée d'équipe réservée à votre entreprise, dès " + EQ.min + " personnes : " + eu(EQ.prix_jour) + " HT la journée. " + (CFG.noms[f] || 'Le financeur') + " peut prendre en charge jusqu'à " + eu(EQ.pris_jour) + " HT par journée pour le groupe. " + (EQ.note || '') + " Effectif maximal précisé au devis.";
+      court = EQ.court || '';
     } else if (t === 'p50' && OPCO.indexOf(f) >= 0) {
+      court = 'Dès 50 salariés : aucune prise en charge calculée ici.';
       regle = "À partir de 50 salariés, les règles changent d'un financeur à l'autre : aucune prise en charge n'est calculée ici. À confirmer par écrit avec le vôtre.";
     } else if (f === 'atlas-pdc') {
       var env = budgetUtilise ? 0 : (t === 'lt11' ? 2500 : 3000);
       pris = Math.min(env, tot);
       regle = budgetUtilise ? "Budget annuel déjà utilisé : regardez l'aide européenne FSE+ d'Atlas, dans la liste des financeurs." :
-        "Bureaux d'études et conseil (convention Syntec) : Atlas prévoit " + eu(t === 'lt11' ? 2500 : 3000) + " HT par an pour une entreprise de " + (t === 'lt11' ? 'moins de 11' : '11 à 49') + " salariés. S'il n'a pas encore servi, il peut couvrir la formation, en tout ou partie. Les autres branches d'Atlas ont d'autres plafonds.";
+        "Si votre entreprise relève de la convention Syntec (bureaux d'études, conseil, numérique) : Atlas prévoit " + eu(t === 'lt11' ? 2500 : 3000) + " HT par an pour une entreprise de " + (t === 'lt11' ? 'moins de 11' : '11 à 49') + " salariés. S'il n'a pas encore servi, il peut couvrir la formation, en tout ou partie. Les autres branches d'Atlas ont d'autres plafonds : sinon, choisissez votre OPCO.";
+      court = budgetUtilise ? '' : 'Pour la convention Syntec, si le budget annuel n\'a pas servi.';
     } else if (f === 'atlas-mf') {
       var emf = budgetUtilise ? 0 : (t === 'lt11' ? 2500 : 4000);
       pris = Math.min(emf, tot);
@@ -66,16 +76,19 @@
     } else if (f === 'courtage') {
       pris = 90 * Math.min(h, 14) * n; regle = "Branche du courtage, soutien « Transition numérique » : jusqu'à 90 € HT de l'heure par personne entre plusieurs entreprises, 14 h au plus. Vous réglez, puis Atlas rembourse. Critères 2027 en discussion.";
     } else if (f === 'akto') {
-      pris = 30 * h * n; regle = "Entreprises sans convention collective, moins de 50 salariés : AKTO peut prendre en charge jusqu'à 30 € HT de l'heure par personne, dans la limite du budget annuel. Les branches ont leurs propres taux. Seules les heures suivies sont payées.";
+      pris = 30 * h * n; regle = "Entreprises sans convention collective, moins de 50 salariés : AKTO peut prendre en charge jusqu'à 30 € HT de l'heure par personne, dans la limite du budget annuel. Les branches ont leurs propres taux. Seules les heures suivies sont payées. Dépôt 30 jours avant. Dossiers 2026 clos le 20/11 ; règles 2027 à vérifier.";
+      court = 'Sans convention collective. Règles 2027 à vérifier.';
       pris = Math.min(pris, t === 'lt11' ? 2500 : 4000);
     } else if (f === 'akto-hcr') {
       pris = Math.min(15 * h * n, t === 'lt11' ? 2000 : 3000);
+      court = 'Seulement si le thème n\'est pas au catalogue AKTO ; règles 2027 à vérifier.';
       regle = "Hôtels, cafés et restaurants de moins de 50 salariés : AKTO peut prendre en charge 15 € HT de l'heure par personne à distance, entre plusieurs entreprises, seulement si le thème n'est pas déjà au catalogue AKTO, dans la limite du budget annuel. Barème 2026 ; règles 2027 à vérifier. Dépôt 30 jours avant." + (n >= 3 ? " Pour une journée dans votre établissement (1 500 € HT), la prise en charge se calcule autrement : demandez-la." : '');
     } else if (f === 'ep' || f === 'ep-av') {
       var tx = f === 'ep' ? 30 : 60; pris = tx * h * n; regle = "L'OPCO EP peut prendre en charge " + tx + " € HT de l'heure par personne, selon votre branche.";
     } else if (f === 'constructys') {
       var tx2 = t === 'lt11' ? 24 : 19; pris = tx2 * h * n;
       regle = "Constructys peut prendre en charge " + tx2 + " € HT de l'heure par personne (" + (t === 'lt11' ? 'moins de 11' : '11 à 49') + " salariés). Barème 2026, pour une formation commencée avant le 31/12/2026 ; celui de 2027 n'est pas encore publié.";
+      court = 'Barème 2026 : formation commencée avant le 31/12/2026.';
     } else if (f === 'o2i') {
       pris = 30 * h * n; regle = "Environ 30 € HT de l'heure : l'OPCO 2i ne publie pas son barème, il dépend de votre convention collective.";
     } else if (f === 'opcommerce') {
@@ -92,10 +105,14 @@
     } else {
       regle = "Sans financeur, l'entreprise paie le prix ; c'est une charge déductible, sans dossier ni délai d'accord."; cert = '';
     }
-    if (!equipe && EQS[f] && n < EQS[f].min && (!EQS[f].tailles || EQS[f].tailles.indexOf(t) >= 0)) regle += " Dès " + EQS[f].min + " personnes, la journée d'équipe change le calcul.";
     pris = Math.min(pris, tot);
+    // à une ou deux personnes, on annonce le chiffre de la journée d'équipe au lieu d'un « ça change »
+    var q = EQS[f];
+    if (!equipe && q && n < q.min && (!q.tailles || q.tailles.indexOf(t) >= 0)) court = "Dès " + q.min + " personnes, le reste calculé passe à " + eu((q.prix_jour - q.pris_jour) * jours) + " HT pour toute l'équipe, sous conditions." + (court ? ' ' + court : '');
+    if (!equipe && f === 'akto-hcr' && t !== 'p50') court = "Dès 3 personnes : journée d'équipe à " + eu(1500) + " HT. " + court;
+    if (subro) court = 'À verser à Atlas avant l\'accord : ' + eu(tot - pris + tot * 0.2) + ' TTC, plus 4 % de frais (TVA en plus).';
     var reste = tot - pris;
-    return { tot: tot, pris: pris, reste: reste, regle: regle, cert: cert, subro: subro, equipe: equipe };
+    return { tot: tot, pris: pris, reste: reste, regle: regle, cert: cert, subro: subro, equipe: equipe, court: court };
   }
 
   var S = { f: CFG.financeur, t: CFG.taille, n: Math.max(1, parseInt(CFG.n, 10) || 1), h: 7, u: false };
@@ -110,14 +127,18 @@
   function rendre() {
     var r = calc(S.f, S.t, S.n, S.h, S.u);
     anim($('r-reste'), dernier === null ? r.tot : dernier, r.reste); dernier = r.reste;
-    $('r-pp').textContent = r.reste <= 0 ? 'La prise en charge peut couvrir toute la formation : à confirmer par écrit avec votre financeur.' : r.equipe ? 'HT pour toute l\'équipe de ' + S.n + ' personnes' : (S.n > 1 ? eu(r.reste / S.n) + ' HT par personne' : 'HT, pour une personne');
+    $('r-pp').textContent = r.reste <= 0 ? 'La prise en charge peut couvrir toute la formation : à confirmer par écrit avec votre financeur.' : r.equipe ? (r.pris > 0 ? 'HT pour toute l\'équipe de ' + S.n + ' personnes' : 'HT la journée pour l\'équipe, avant toute prise en charge') : (S.n > 1 ? eu(r.reste / S.n) + ' HT par personne' : 'HT, pour une personne');
     $('r-tot').textContent = eu(r.tot) + ' HT';
     $('r-pris').textContent = eu(r.pris);
     $('r-av-t').textContent = r.subro ? 'Vous versez à Atlas' : 'Vous avancez';
     $('r-av').textContent = lie(r.cert === '' ? eu(r.tot * 1.2) + ' TTC' : r.subro ? eu(r.reste + r.tot * 0.2) + ' TTC, plus 4 % de frais (TVA en plus)'
       : r.pris <= 0 ? eu(r.tot * 1.2) + ' TTC, sans prise en charge calculée' : eu(r.tot * 1.2) + ' TTC ; remboursement possible jusqu\'à ' + eu(r.pris) + ' HT');
-    var couvre = r.reste <= 0; // rien à comparer : ni barre ni ligne « pris en charge » (jamais un reste nul déguisé)
-    [].forEach.call(document.querySelectorAll('.res .barre,.res .leg,#r-pris,#r-pris-t'), function (el) { el.style.display = couvre ? 'none' : ''; });
+    var couvre = r.reste <= 0, sans = r.pris <= 0; // reste nul : ni barre ni ligne ; prise en charge nulle : jamais « 0 € » affiché
+    [].forEach.call(document.querySelectorAll('.res .barre,.res .leg,#r-pris,#r-pris-t'), function (el) { el.style.display = (couvre || sans) ? 'none' : ''; });
+    $('r-court').textContent = lie(r.court); $('r-court').hidden = !r.court;
+    document.body.classList.toggle('fse', S.f.indexOf('atlas-fse') === 0);
+    var depot = (S.f === 'akto' || S.f === 'akto-hcr') ? '30' : (S.f === CFG.financeur ? CFG.depot : '15');
+    [].forEach.call(document.querySelectorAll('[data-depot]'), function (el) { el.textContent = depot; });
     $('r-bp').style.width = (r.tot ? r.pris / r.tot * 100 : 0) + '%';
     $('r-br').style.width = (r.tot ? r.reste / r.tot * 100 : 0) + '%';
     $('r-regle').textContent = lie(r.regle);
@@ -132,6 +153,13 @@
     $('c-n').value = S.n;
     var cs = $('c-sal'); if (cs && !cs.dataset.touche) cs.value = ({ lt11: '2-10', m49: '11-49', p50: '50-249' })[S.t];
     return r;
+  }
+  // une offre datée bascule seule quand sa date limite est passée
+  var offre = document.querySelector('.offre[data-expire]');
+  if (offre && new Date() > new Date(offre.getAttribute('data-expire') + 'T23:59:59')) {
+    var ap = JSON.parse(offre.getAttribute('data-apres'));
+    offre.querySelector('.o-eye').textContent = ap.eyebrow; offre.querySelector('.o-gros b').textContent = lie(ap.gros);
+    offre.querySelector('.o-gros span').textContent = ap.gros_sous; offre.querySelector('.o-txt').textContent = ap.texte; offre.querySelector('.o-plus p').textContent = ap.ensuite;
   }
   function lier(id, cle, num) {
     var el = $(id); if (!el) return;
@@ -245,6 +273,11 @@
   if (trait) {
     var L = trait.getTotalLength(); trait.style.strokeDasharray = L; trait.style.strokeDashoffset = L;
     ScrollTrigger.create({ trigger: '.res', start: 'top 75%', once: true, onEnter: function () { gsap.to(trait, { strokeDashoffset: 0, duration: 1.1, ease: 'expo.out', delay: 0.35 }); } });
+  }
+  var ta = document.querySelector('.feutre-a path');
+  if (ta) {
+    var La = ta.getTotalLength() * 1.6; ta.style.strokeDasharray = La; ta.style.strokeDashoffset = La;
+    ScrollTrigger.create({ trigger: '.demo-a', start: 'top 82%', once: true, onEnter: function () { gsap.to(ta, { strokeDashoffset: 0, duration: 1.3, ease: 'expo.out', delay: 0.4 }); } });
   }
   // l'exemple : la demande, puis la réponse ligne par ligne
   if (document.querySelector('.demo')) {

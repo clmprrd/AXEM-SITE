@@ -55,9 +55,11 @@ export function preparer(b, env = process.env, maintenant = new Date()) {
   else if (cle === 'constructys' && d.taille === 'm49') cle = 'constructys-m49';
   // courtage et finance : les mails Atlas génériques parlent des bureaux d'études, on envoie celui de la page
   const ATLAS_PAGE = { courtiers: 'atlas-courtage', finance: 'atlas-finance' };
-  if (cle === 'atlas' && ATLAS_PAGE[d.page]) cle = ATLAS_PAGE[d.page];
+  if ((cle === 'atlas' || cle === 'atlas-fse') && ATLAS_PAGE[d.page]) cle = ATLAS_PAGE[d.page];
+  // hôtellerie, 3 personnes ou plus : le mail parle de la journée d'équipe, sans prise en charge annoncée
+  if (cle === 'akto-hcr' && d.personnes >= 3) cle = 'akto-hcr-equipe';
   // dès 50 salariés les règles changent d'un financeur à l'autre : on n'envoie pas un barème calculé pour les moins de 50
-  if (d.taille === 'p50' && ['atlas', 'akto', 'akto-hcr', 'ep', 'constructys', 'o2i', 'opcommerce', 'uniformation'].includes(cle)) cle = 'p50';
+  if (d.taille === 'p50' && ['atlas', 'akto', 'akto-hcr', 'akto-hcr-equipe', 'ep-av', 'ep', 'constructys', 'o2i', 'opcommerce', 'uniformation'].includes(cle)) cle = 'p50';
   const m = MAILS[cle] || MAILS.direct;
   const g = blocGuide(d.page, env);
   const prenom = d.prenom.charAt(0).toUpperCase() + d.prenom.slice(1);
