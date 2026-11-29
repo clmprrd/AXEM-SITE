@@ -53,6 +53,9 @@ export function preparer(b, env = process.env, maintenant = new Date()) {
   const eq = EQUIPES[d.financeur];
   if (eq && d.personnes >= eq.min && (!eq.tailles || eq.tailles.includes(d.taille)) && MAILS[eq.mail]) cle = eq.mail; // journée d'équipe
   else if (cle === 'constructys' && d.taille === 'm49') cle = 'constructys-m49';
+  // courtage et finance : les mails Atlas génériques parlent des bureaux d'études, on envoie celui de la page
+  const ATLAS_PAGE = { courtiers: 'atlas-courtage', finance: 'atlas-finance' };
+  if (cle === 'atlas' && ATLAS_PAGE[d.page]) cle = ATLAS_PAGE[d.page];
   // dès 50 salariés l'OPCO ne finance plus le plan de formation : on n'envoie pas un mail de prise en charge qui serait faux
   if (d.taille === 'p50' && ['atlas', 'akto', 'ep', 'constructys', 'o2i', 'opcommerce', 'uniformation'].includes(cle)) cle = 'direct';
   const m = MAILS[cle] || MAILS.direct;

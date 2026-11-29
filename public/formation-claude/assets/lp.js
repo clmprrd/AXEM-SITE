@@ -40,7 +40,7 @@
   var EQS = CFG.equipes || {}; // formules d'équipe (décisions du 28/11/2026) déclarées dans metiers.json, valables sur toutes les pages
   var EQ = null;
   function enEquipe(f, t, n) { EQ = EQS[f] || null; return !!EQ && n >= EQ.min && (!EQ.tailles || EQ.tailles.indexOf(t) >= 0); }
-  var OPCO = ['atlas-pdc', 'akto', 'ep', 'ep-av', 'constructys', 'o2i', 'opcommerce', 'uniformation'];
+  var OPCO = ['atlas-pdc', 'atlas-mf', 'akto', 'ep', 'ep-av', 'constructys', 'o2i', 'opcommerce', 'uniformation'];
   function calc(f, t, n, h, budgetUtilise) {
     var p = PRIX_7H * h / 7, tot = p * n, pris = 0, regle = '', cert = 'ok', subro = false, jours = h / 7, equipe = false;
     if (enEquipe(f, t, n)) {
@@ -54,12 +54,18 @@
       regle = budgetUtilise ? "Budget annuel déjà utilisé : regardez l'aide européenne FSE+ d'Atlas, dans la liste des financeurs." :
         "Atlas prévoit " + eu(t === 'lt11' ? 2500 : 3000) + " HT par an pour le plan de formation d'une entreprise de " + (t === 'lt11' ? 'moins de 11' : '11 à 49') + " salariés. S'il n'a pas encore servi, il peut couvrir la formation.";
       cert = 'ecrit';
+    } else if (f === 'atlas-mf') {
+      var emf = budgetUtilise ? 0 : (t === 'lt11' ? 2500 : 4000);
+      pris = Math.min(emf, tot);
+      regle = budgetUtilise ? "Budget annuel déjà utilisé : regardez l'aide européenne FSE+ d'Atlas, dans la liste des financeurs." :
+        "Marchés financiers : Atlas prévoit " + eu(t === 'lt11' ? 2500 : 4000) + " HT par an au plan de formation (" + (t === 'lt11' ? 'moins de 11' : '11 à 49') + " salariés) ; les plafonds de la banque diffèrent. L'IA n'est pas citée dans les critères. Sociétés financières (convention 478) : l'IA générative est exclue, choisissez le FSE+.";
+      cert = 'ecrit';
     } else if (f === 'atlas-fse' || f === 'atlas-fse70') {
       var r = f === 'atlas-fse' ? 0.5 : 0.7; pris = tot * r; subro = true;
       regle = "L'aide européenne FSE+ d'Atlas prend " + Math.round(r * 100) + " % du coût hors taxes et paie directement l'organisme. Vous versez le reste et la TVA, plus 4 % de frais sur ce versement.";
       cert = 'ecrit';
     } else if (f === 'courtage') {
-      pris = 90 * Math.min(h, 14) * n; regle = "Branche du courtage : 90 € HT de l'heure par personne, 14 h au plus."; cert = 'ok';
+      pris = 90 * Math.min(h, 14) * n; regle = "Branche du courtage, soutien « Transition numérique » : jusqu'à 90 € HT de l'heure par personne en inter, 14 h au plus. Vous réglez, puis Atlas rembourse. Critères 2027 en discussion."; cert = 'ecrit';
     } else if (f === 'akto') {
       pris = 30 * h * n; regle = "AKTO prend en charge 30 € HT de l'heure par personne. Il ne paie que les heures suivies. Formations 2027 : budget de l'an prochain.";
     } else if (f === 'ep' || f === 'ep-av') {
@@ -112,7 +118,7 @@
     c.style.display = r.cert ? '' : 'none';
     c.className = 'cert' + (r.cert === 'ecrit' ? ' ecrit' : '');
     c.textContent = r.cert === 'ecrit' ? (S.f === 'atlas-pdc' ? 'Montant possible, à confirmer par écrit avec votre conseiller Atlas' : 'Montant possible, à confirmer par écrit par votre financeur') : 'Barème officiel, après accord écrit du financeur';
-    $('s-budget-l').hidden = S.f !== 'atlas-pdc';
+    $('s-budget-l').hidden = S.f !== 'atlas-pdc' && S.f !== 'atlas-mf';
     var nom = (CFG.noms[S.f] || 'votre financeur');
     $('go').querySelector('span').textContent = S.f === 'aucun' ? 'Recevoir le devis et les dates' : (CFG.guide ? 'Recevoir mon guide et mes étapes' : 'Recevoir mes étapes ' + (CFG.prep[S.f] || 'pour ') + nom);
     // champs cachés du formulaire
