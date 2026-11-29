@@ -229,10 +229,16 @@ a{color:var(--bleu)}
 @media (prefers-reduced-motion:reduce){.js .rv{opacity:1!important;transform:none!important}}
 /* le cas le plus favorable, en premier sous le titre (28/11/2026) */
 .offre{margin:6px 0 0;padding:18px 20px;border-radius:22px;background:var(--creme);border:1px solid var(--ligne);max-width:580px}
-.o-eye{font-size:14px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--bleu);margin:0 0 6px}
+.o-eye{font-size:15px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--bleu);margin:0 0 6px}
 .o-gros{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin:0 0 8px}
 .o-gros b{font-family:'Fraunces',Georgia,serif;font-weight:900;font-variation-settings:"SOFT" 100,"opsz" 144;font-size:clamp(40px,11vw,56px);letter-spacing:-.04em;line-height:1;color:var(--bleu);font-variant-numeric:tabular-nums}
 .o-gros span{font-size:17px;font-weight:700;color:var(--encre)}
 .o-txt{font-size:16px;line-height:1.5;color:var(--encre);margin:0 0 8px}
 .o-ens{font-size:15px;color:var(--gris);margin:0}
 @media (min-width:1000px){.offre{margin:0 0 4px}}
+
+/* 29/11/2026 : téléphone, consentement au rappel, résultat en texte, bloc exemple seul */
+.form .consent{display:grid;grid-template-columns:24px 1fr;gap:10px;align-items:start;font-weight:500;font-size:15px;line-height:1.4;color:var(--encre)}
+.form .consent input{width:22px;min-height:22px;height:22px;padding:0;margin:1px 0 0;accent-color:var(--bleu);appearance:auto;-webkit-appearance:checkbox}
+.res .big.txt{font-size:clamp(34px,9vw,44px);letter-spacing:-.04em}
+.ex.seul{display:block;max-width:760px}

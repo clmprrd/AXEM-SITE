@@ -92,13 +92,16 @@
   var S = { f: CFG.financeur, t: CFG.taille, n: Math.max(1, parseInt(CFG.n, 10) || 1), h: 7, u: false };
   var dernier = null, vu = false;
   function anim(el, from, to) {
+    if (el.__tw) { el.__tw.kill(); el.__tw = null; }
+    el.classList.toggle('txt', Math.round(to) <= 0);
+    if (Math.round(to) <= 0) { el.textContent = 'À confirmer'; return; } // jamais de montant nul affiché pour la formation
     if (!window.gsap || matchMedia('(prefers-reduced-motion: reduce)').matches) { el.textContent = eu(to); return; }
-    var o = { v: from }; gsap.to(o, { v: to, duration: 0.9, ease: 'expo.out', onUpdate: function () { el.textContent = eu(o.v); } });
+    var o = { v: from }; el.__tw = gsap.to(o, { v: to, duration: 0.9, ease: 'expo.out', onUpdate: function () { el.textContent = eu(o.v); } });
   }
   function rendre() {
     var r = calc(S.f, S.t, S.n, S.h, S.u);
     anim($('r-reste'), dernier === null ? r.tot : dernier, r.reste); dernier = r.reste;
-    $('r-pp').textContent = r.equipe ? 'HT pour toute l\'équipe de ' + S.n + ' personnes' : (S.n > 1 ? eu(r.reste / S.n) + ' HT par personne' : 'HT, pour une personne');
+    $('r-pp').textContent = r.reste <= 0 ? 'La prise en charge peut couvrir toute la formation : à confirmer par écrit avec votre financeur.' : r.equipe ? 'HT pour toute l\'équipe de ' + S.n + ' personnes' : (S.n > 1 ? eu(r.reste / S.n) + ' HT par personne' : 'HT, pour une personne');
     $('r-tot').textContent = eu(r.tot) + ' HT';
     $('r-pris').textContent = eu(r.pris);
     $('r-av').textContent = r.cert === '' ? eu(r.tot * 1.2) + ' TTC' : (r.subro ? eu(r.avance) + ' (versement à Atlas)' : eu(r.avance) + ' TTC, puis remboursé');
@@ -111,10 +114,11 @@
     c.textContent = r.cert === 'ecrit' ? (S.f === 'atlas-pdc' ? 'Montant possible, à confirmer par écrit avec votre conseiller Atlas' : 'Montant possible, à confirmer par écrit par votre financeur') : 'Barème officiel, après accord écrit du financeur';
     $('s-budget-l').hidden = S.f !== 'atlas-pdc';
     var nom = (CFG.noms[S.f] || 'votre financeur');
-    $('go').querySelector('span').textContent = S.f === 'aucun' ? 'Recevoir le devis et les dates' : 'Recevoir mes étapes ' + (CFG.prep[S.f] || 'pour ') + nom;
+    $('go').querySelector('span').textContent = S.f === 'aucun' ? 'Recevoir le devis et les dates' : (CFG.guide ? 'Recevoir mon guide et mes étapes' : 'Recevoir mes étapes ' + (CFG.prep[S.f] || 'pour ') + nom);
     // champs cachés du formulaire
     $('h-fin').value = S.f; $('h-taille').value = S.t; $('h-duree').value = S.h; $('h-reste').value = Math.round(r.reste);
     $('c-n').value = S.n;
+    var cs = $('c-sal'); if (cs && !cs.dataset.touche) cs.value = ({ lt11: '2-10', m49: '11-49', p50: '50-249' })[S.t];
     return r;
   }
   function lier(id, cle, num) {
@@ -144,22 +148,26 @@
     setTimeout(function () { $('c-prenom').focus(); }, 60);
     suivre('InitiateCheckout', { content_category: CFG.slug });
   });
+  $('c-sal').addEventListener('change', function () { this.dataset.touche = '1'; });
+  $('c-consent').addEventListener('change', function () { $('h-consent-le').value = this.checked ? new Date().toISOString() : ''; });
   $('retour').addEventListener('click', function () { form.classList.remove('on'); sim.style.display = ''; });
   var q = new URLSearchParams(location.search);
-  ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'fbclid'].forEach(function (k) { var el = form.querySelector('[name="' + k + '"]'); if (el) el.value = q.get(k) || ''; });
+  ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'fbclid', 'gclid'].forEach(function (k) { var el = form.querySelector('[name="' + k + '"]'); if (el) el.value = q.get(k) || ''; });
   form.addEventListener('submit', function (ev) {
     ev.preventDefault();
     var err = $('c-err'); err.textContent = '';
     var d = {}; new FormData(form).forEach(function (v, k) { d[k] = String(v).trim(); });
     if (d.site) return; // pot de miel
     if (!d.prenom || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(d.email) || !d.entreprise) { err.textContent = 'Il manque votre prénom, votre mail ou votre entreprise.'; return; }
+    if (String(d.telephone || '').replace(/\D/g, '').length < 9) { err.textContent = 'Il manque votre numéro de téléphone (9 chiffres au moins).'; return; }
+    d.rappel = $('c-consent').checked ? 'oui' : 'non'; if (!$('c-consent').checked) d.consentement_le = '';
     var bt = form.querySelector('button[type=submit]'); bt.disabled = true; bt.querySelector('span').textContent = 'Envoi…';
     d.page = CFG.slug;
     fetch('/api/inscription', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) })
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
       .then(function (x) { if (!x.ok) throw new Error('refus'); fini(d, x.j); })
       .catch(function () {
-        bt.disabled = false; bt.querySelector('span').textContent = 'Recevoir la marche à suivre';
+        bt.disabled = false; bt.querySelector('span').textContent = CFG.guide ? 'Recevoir mon guide' : 'Recevoir la marche à suivre';
         err.innerHTML = "L'envoi n'est pas passé. Écrivez-nous à <a href=\"mailto:contact@axem-ia.fr?subject=Formation%20Claude%20" + encodeURIComponent(CFG.titre) + "\">contact@axem-ia.fr</a>, on vous répond dans la journée ouvrée.";
       });
   });
@@ -169,7 +177,7 @@
     $('m-fin').textContent = CFG.noms[d.financeur] || 'votre financeur';
     if (j && j.envoye === false) { // envoi automatique pas encore branché : on ne promet pas un mail immédiat
       merci.querySelector('h3 em').textContent = 'votre demande est reçue.';
-      merci.querySelector('.sous').innerHTML = 'Clément ou Alexis vous envoie la marche à suivre avec <b>' + (CFG.noms[d.financeur] || 'votre financeur') + '</b> et le devis de PKF Arsilon Academy, dans la journée ouvrée.';
+      merci.querySelector('.sous').innerHTML = 'Clément ou Alexis vous envoie ' + (CFG.guide ? 'le ' + CFG.guide + ', puis ' : '') + 'la marche à suivre avec <b>' + (CFG.noms[d.financeur] || 'votre financeur') + '</b> et le devis de PKF Arsilon Academy, dans la journée ouvrée.';
     }
     suivre('Lead', { content_category: CFG.slug, content_name: d.financeur });
   }
