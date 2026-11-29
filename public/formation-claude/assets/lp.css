@@ -242,3 +242,46 @@ a{color:var(--bleu)}
 .form .consent input{width:22px;min-height:22px;height:22px;padding:0;margin:1px 0 0;accent-color:var(--bleu);appearance:auto;-webkit-appearance:checkbox}
 .res .big.txt{font-size:clamp(34px,9vw,44px);letter-spacing:-.04em}
 .ex.seul{display:block;max-width:760px}
+
+/* 29/11/2026, passe de relecture : le chiffre plus vite, les conditions repliées, l'exemple Claude, le feutre */
+.o-plus{margin:6px 0 0;font-size:15px;color:var(--gris)}
+.o-plus summary{cursor:pointer;font-weight:700;color:var(--bleu);min-height:44px;display:flex;align-items:center}
+.o-plus p{margin:0 0 4px}
+.o-btn{width:100%;margin-top:6px}
+.o-gros span{flex:1 1 100%}
+.carte{scroll-margin-top:76px}
+.plus-reg{grid-column:1/-1;font-size:15px}
+.plus-reg summary{cursor:pointer;font-weight:700;color:var(--bleu);min-height:44px;display:flex;align-items:center}
+.plus-reg .dedans{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding-top:4px}
+.res .eye{display:block}
+.res .zone{position:relative;display:block;width:fit-content;padding:8px 16px 10px 12px;margin:2px 0 4px}
+.res .zone .big{margin:0}
+.feutre{position:absolute;left:-4px;top:0;width:calc(100% + 8px);height:100%;overflow:visible;pointer-events:none}
+.feutre path{fill:none;stroke:var(--bleu);stroke-width:3.5;stroke-linecap:round;vector-effect:non-scaling-stroke;opacity:.85}
+.envoye .colle,.envoye .top .btn{display:none}
+.form [aria-invalid=true]{border-color:#B42318;box-shadow:0 0 0 3px rgba(180,35,24,.16)}
+@media (max-width:999px){
+ .hero{padding-top:16px}.hero .hook{margin-bottom:12px;font-size:16px}.hero h1{font-size:clamp(34px,9vw,52px)}
+ .offre{padding:14px 16px}.o-gros{margin-bottom:6px}.o-txt{font-size:15px;margin:0}
+ .carte .sous{display:none}.carte h2{font-size:25px;margin-bottom:12px}
+}
+@media (min-width:1000px){.o-btn{display:none}.hero{padding-top:36px}.hero h1{font-size:clamp(44px,4.2vw,60px)}.carte h2{font-size:26px}.carte{padding:22px 24px}.carte .sous{margin-bottom:12px}.sim{gap:10px}.res{margin-top:12px;padding:14px 16px}.res .big{font-size:56px}.regle{margin-top:8px}.hook{margin-bottom:12px}.offre{padding:14px 18px}.o-gros b{font-size:46px}}
+
+/* l'exemple : une demande, la réponse de Claude (toujours marqué « exemple fictif ») */
+.demo{position:relative;max-width:880px;background:#fff;border-radius:var(--r);box-shadow:0 0 0 1px var(--ligne),0 36px 80px -40px rgba(26,56,214,.4);padding:20px 18px}
+@media (min-width:720px){.demo{padding:32px 36px}}
+.demo-t{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;margin:0 0 18px;font-weight:700;font-size:15px}
+.demo-t em{font-style:normal;padding:5px 12px;border-radius:99px;background:var(--creme);border:1px solid var(--ligne)}
+.demo-q{margin:0 0 18px auto;max-width:620px;background:var(--creme);border-radius:22px 22px 6px 22px;padding:14px 18px}
+.demo-q .pj{display:inline-flex;gap:8px;align-items:center;font-size:15px;font-weight:700;color:var(--bleu);background:#fff;border:1px solid var(--ligne);border-radius:12px;padding:6px 10px;margin:0 0 8px}
+.demo-q p{margin:0}
+.demo-r h3{display:flex;gap:10px;align-items:center;font-family:'Fraunces',Georgia,serif;font-weight:900;font-variation-settings:"SOFT" 100,"opsz" 144;font-size:24px;letter-spacing:-.03em;line-height:1.1;margin:0 0 12px}
+.demo-r h3 i{flex:0 0 26px;height:26px;border-radius:50%;background:var(--bleu)}
+.demo-r dl{margin:0;display:grid;gap:0}
+.demo-r .lg-d{display:grid;gap:2px;padding:12px 0;border-top:1px solid var(--ligne)}
+@media (min-width:720px){.demo-r .lg-d{grid-template-columns:230px 1fr;gap:18px}}
+.demo-r dt{font-weight:700}
+.demo-r dd{margin:0;color:var(--gris)}
+.demo-a{margin:8px 0 0;padding:14px 16px;border-radius:16px;border:2px dashed var(--bleu);font-weight:600}
+#r-av-t,#r-av{grid-column:1/-1;text-align:left}
+#r-av-t{margin-top:4px}
